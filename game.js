@@ -129,7 +129,14 @@
   let mode="home",speed=0,playerX=0,distance=0,elapsed=0,nitro=100;
   let steering=0,nitroActive=false,collisionCooldown=0,worldTime=0,worldDelta=0;
   const keys=new Set();
-  const traffic=Array.from({length:4},(_,i)=>({z:-72-i*52,lane:i%2?3.1:-3.1,color:["#d0a333","#346c8c","#e7e1d4","#596b4b"][i]}));
+  const grid=[
+    {lane:-4.5,z:-6},{lane:0,z:-6},{lane:4.5,z:-6},
+    {lane:-4.5,z:0},{lane:4.5,z:0}
+  ];
+  const traffic=grid.map((start,i)=>({
+    ...start,startLane:start.lane,startZ:start.z,speed:0,targetSpeed:[165,188,174,196,180][i],
+    color:["#d0a333","#346c8c","#e7e1d4","#596b4b","#8d4140"][i]
+  }));
   const trees=Array.from({length:54},(_,i)=>({z:-14-i*6.1,side:i%2?1:-1,offset:13+(i*13%23),scale:.8+(i*17%44)/100}));
   const lamps=Array.from({length:14},(_,i)=>({z:-20-i*21,side:i%2?1:-1}));
   const reflectors=Array.from({length:90},(_,i)=>({z:-i*4.2,side:i%2?1:-1}));
@@ -257,7 +264,7 @@
   }
   function beginRace() {
     mode="countdown";speed=0;playerX=0;distance=0;elapsed=0;nitro=100;
-    traffic.forEach((car,i)=>{car.z=-72-i*52;car.lane=i%2?3.1:-3.1;});
+    traffic.forEach(car=>{car.z=car.startZ;car.lane=car.startLane;car.speed=0;});
     document.querySelector("#home").classList.add("hidden");
     document.querySelector("#hud").classList.add("visible");
     document.querySelector("#modal").classList.remove("open");
@@ -304,9 +311,14 @@
       distance+=speed*dt/3.6;elapsed+=dt;
       collisionCooldown=Math.max(0,collisionCooldown-dt);
       for(const rival of traffic) {
-        rival.z+=speed*dt*.36;
+        rival.speed=Math.min(rival.targetSpeed,rival.speed+42*dt);
+        rival.z+=(speed-rival.speed)*dt*.36;
         const rivalX=roadCurve(distance-rival.z)-roadCurve(distance)+rival.lane;
-        if(rival.z>10){rival.z=-220-Math.random()*100;rival.lane=Math.random()>.5?3.1:-3.1;}
+        if(rival.z>18) {
+          rival.z=-220-Math.random()*100;
+          rival.lane=[-4.5,-1.5,1.5,4.5][Math.floor(Math.random()*4)];
+          rival.speed=0;
+        }
         if(collisionCooldown===0&&Math.abs(rival.z)<3.2&&Math.abs(playerX-rivalX)<1.8) {
           speed*=.48;collisionCooldown=1.1;
           document.querySelector("#flash").animate([{opacity:.75},{opacity:0}],{duration:480,easing:"ease-out"});
