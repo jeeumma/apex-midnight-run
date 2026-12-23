@@ -124,6 +124,7 @@
   }
 
   const roadWidth=17;
+  const lapLength=500,totalLaps=3,targetDistance=lapLength*totalLaps;
   const roadCurve=s=>Math.sin(s*.0035)*5.7+Math.sin(s*.009)*1.35;
   let mode="home",speed=0,playerX=0,distance=0,elapsed=0,nitro=100;
   let steering=0,nitroActive=false,collisionCooldown=0,worldTime=0,worldDelta=0;
@@ -181,6 +182,32 @@
         quad([x1-.045,.028,z],[x1+.045,.028,z],[x2+.045,.028,nextZ],[x2-.045,.028,nextZ],"#d3c7ac");
       }
     }
+    const firstGate=Math.max(0,Math.floor((distance-360)/lapLength));
+    const lastGate=Math.min(totalLaps,Math.ceil((distance+18)/lapLength));
+    for(let gate=firstGate;gate<=lastGate;gate++) {
+      const marker=gate*lapLength,z=distance-marker-(gate===0?28:0);
+      if(z < -390 || z > 18)continue;
+      const center=roadCurve(distance-z)-base;
+      const cellWidth=roadWidth/16;
+      for(let row=0;row<2;row++) {
+        const rowZ=z-row*.58;
+        const rowCenter=roadCurve(distance-rowZ)-base;
+        for(let cell=0;cell<16;cell++) {
+          const x=rowCenter-roadWidth/2+cell*cellWidth;
+          const color=(row+cell)%2===0?"#f1eee5":"#17191c";
+          quad([x,.034,rowZ],[x+cellWidth,.034,rowZ],[x+cellWidth,.034,rowZ-.58],[x,.034,rowZ-.58],color);
+        }
+      }
+      for(const side of [-1,1]) {
+        const postX=center+side*10.4;
+        box(postX,0,z,.42,7.2,.5,"#303538");
+        box(postX,1.1,z,.46,.42,.56,"#ff6138");
+        box(postX,5.9,z,.46,.42,.56,"#ff6138");
+      }
+      box(center,7.05,z,21.2,.56,.58,"#202529");
+      box(center,7.04,z-.31,21.2,.12,.08,"#ff6138");
+      for(let light=0;light<7;light++)box(center-7.5+light*2.5,6.52,z,.35,.2,.3,light%2?"#ffe3bd":"#ff6138");
+    }
     for(const tree of trees) {
       tree.z+=worldDelta;if(tree.z>20)tree.z-=335;
       const x=roadCurve(distance-tree.z)-base+tree.side*tree.offset,s=tree.scale;
@@ -224,7 +251,7 @@
     document.querySelector("#modalTitle").textContent=pause?"Take a breath.":"Beautiful run.";
     document.querySelector("#modalMessage").textContent=pause
       ?"Your line is waiting. The coast isn't going anywhere."
-      :`You covered 1,500 metres in ${formatTime(elapsed)}. Want another lap?`;
+      :`You completed 3 laps in ${formatTime(elapsed)}. Want another run?`;
     document.querySelector("#modalButtonText").textContent=pause?"Resume race":"Race again";
     document.querySelector("#modal").classList.add("open");
   }
@@ -285,7 +312,7 @@
           document.querySelector("#flash").animate([{opacity:.75},{opacity:0}],{duration:480,easing:"ease-out"});
         }
       }
-      if(distance>=1500){distance=1500;mode="finished";setModal("finish");}
+      if(distance>=targetDistance){distance=targetDistance;mode="finished";setModal("finish");}
     } else {
       speed=smooth(speed,mode==="home"?53:0,1.7*dt);
       steering=mode==="home"?Math.sin(worldTime*.33)*.09:0;
@@ -313,6 +340,7 @@
     positions.length=0;colors.length=0;
     document.querySelector("#speed").textContent=String(Math.round(speed)).padStart(3,"0");
     document.querySelector("#distance").textContent=String(Math.floor(distance)).padStart(4,"0");
+    document.querySelector("#lap").textContent=String(Math.min(totalLaps,Math.floor(distance/lapLength)+1)).padStart(2,"0");
     document.querySelector("#timer").textContent=formatTime(elapsed);
     document.querySelector("#nitroFill").style.width=`${nitro}%`;
     document.querySelector("#nitroPct").textContent=`${Math.round(nitro)}%`;
