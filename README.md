@@ -1,6 +1,6 @@
 # APEX — Midnight Run
 
-A standalone WebGL racing game with a cinematic loading screen, a six-car starting grid, five NPC rivals, nitro, pause/resume, and three 500 m laps marked by a checkered start/finish gate.
+A standalone WebGL racing game with a cinematic loading screen, a six-car starting grid, five NPC rivals, nitro, pause/resume, and three 1,200 m laps on a sweeping coastal route.
 
 ## Run locally
 

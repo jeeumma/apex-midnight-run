@@ -14,7 +14,7 @@
     void main() {
       gl_Position = uMatrix * vec4(aPosition, 1.0);
       vColor = aColor;
-      vFog = clamp((-aPosition.z - 65.0) / 230.0, 0.0, 0.82);
+      vFog = clamp((-aPosition.z - 90.0) / 380.0, 0.0, 0.82);
     }
   `;
   const fragmentSource = `
@@ -124,8 +124,12 @@
   }
 
   const roadWidth=17;
-  const lapLength=500,totalLaps=3,targetDistance=lapLength*totalLaps;
-  const roadCurve=s=>Math.sin(s*.0035)*5.7+Math.sin(s*.009)*1.35;
+  const lapLength=1200,totalLaps=3,targetDistance=lapLength*totalLaps;
+  const roadCurve=s=>{
+    const phase=s/lapLength*Math.PI*2;
+    return Math.sin(phase)*14+Math.sin(phase*2)*5+Math.sin(phase*3)*2;
+  };
+  const roadSegments=240,roadSegmentLength=2.9;
   let mode="home",speed=0,playerX=0,distance=0,elapsed=0,nitro=100;
   let steering=0,nitroActive=false,collisionCooldown=0,worldTime=0,worldDelta=0;
   const keys=new Set();
@@ -137,9 +141,9 @@
     ...start,startLane:start.lane,startZ:start.z,speed:0,targetSpeed:[165,188,174,196,180][i],
     color:["#d0a333","#346c8c","#e7e1d4","#596b4b","#8d4140"][i]
   }));
-  const trees=Array.from({length:54},(_,i)=>({z:-14-i*6.1,side:i%2?1:-1,offset:13+(i*13%23),scale:.8+(i*17%44)/100}));
-  const lamps=Array.from({length:14},(_,i)=>({z:-20-i*21,side:i%2?1:-1}));
-  const reflectors=Array.from({length:90},(_,i)=>({z:-i*4.2,side:i%2?1:-1}));
+  const trees=Array.from({length:96},(_,i)=>({z:-16-i*11.5,side:i%2?1:-1,offset:14+(i*13%25),scale:.8+(i*17%44)/100}));
+  const lamps=Array.from({length:24},(_,i)=>({z:-24-i*48,side:i%2?1:-1}));
+  const reflectors=Array.from({length:160},(_,i)=>({z:-i*7.2,side:i%2?1:-1}));
   const fogColor=tint("#ad8982");
 
   function drawCar(x,z,color,scale=1,playerCar=false) {
@@ -165,17 +169,18 @@
   }
   function drawScenery() {
     const base=roadCurve(distance);
-    quad([-600,-.24,100],[600,-.24,100],[600,-.24,-460],[-600,-.24,-460],"#343b39");
     sphere(-80,51,-235,11,"#ffc09a");
-    for(let range=0;range<2;range++) {
-      const z=range?-185:-255, height=range?42:75;
+    for(let range=0;range<3;range++) {
+      const z=[-370,-250,-175][range], height=[100,68,42][range];
       for(let i=0;i<13;i++) {
         const x=-225+i*38+(range?14:0), width=30+Math.abs(Math.sin(i*3.7+range))*20;
-        cone(x,-8,z+Math.sin(i*.6)*8,width,height*(.48+Math.abs(Math.sin(i*2.1))*.52),range?"#51484a":"#675558",5);
+        const color=["#675558","#51484a","#444447"][range];
+        cone(x,-8,z+Math.sin(i*.6)*8,width,height*(.48+Math.abs(Math.sin(i*2.1))*.52),color,5);
       }
     }
-    for(let i=0;i<174;i++) {
-      const z=18-i*2.45, center=roadCurve(distance-z)-base, nextZ=z-2.45;
+    quad([-600,-.24,100],[600,-.24,100],[600,-.24,-1000],[-600,-.24,-1000],"#343b39");
+    for(let i=0;i<roadSegments;i++) {
+      const z=18-i*roadSegmentLength, center=roadCurve(distance-z)-base, nextZ=z-roadSegmentLength;
       const nextCenter=roadCurve(distance-nextZ)-base;
       quad([center-roadWidth/2,0,z],[center+roadWidth/2,0,z],[nextCenter+roadWidth/2,0,nextZ],[nextCenter-roadWidth/2,0,nextZ],i%2?"#292d31":"#2b2e31");
       quad([center-roadWidth/2-4,-.01,z],[center-roadWidth/2,-.01,z],[nextCenter-roadWidth/2,-.01,nextZ],[nextCenter-roadWidth/2-4,-.01,nextZ],"#b8ae9e");
@@ -193,7 +198,7 @@
     const lastGate=Math.min(totalLaps,Math.ceil((distance+18)/lapLength));
     for(let gate=firstGate;gate<=lastGate;gate++) {
       const marker=gate*lapLength,z=distance-marker-(gate===0?28:0);
-      if(z < -390 || z > 18)continue;
+      if(z < -660 || z > 18)continue;
       const center=roadCurve(distance-z)-base;
       const cellWidth=roadWidth/16;
       for(let row=0;row<2;row++) {
@@ -216,13 +221,13 @@
       for(let light=0;light<7;light++)box(center-7.5+light*2.5,6.52,z,.35,.2,.3,light%2?"#ffe3bd":"#ff6138");
     }
     for(const tree of trees) {
-      tree.z+=worldDelta;if(tree.z>20)tree.z-=335;
+      tree.z+=worldDelta;if(tree.z>20)tree.z-=1120;
       const x=roadCurve(distance-tree.z)-base+tree.side*tree.offset,s=tree.scale;
       box(x,0,tree.z,.36*s,2.4*s,.36*s,"#55483c");
       for(let layer=0;layer<4;layer++)cone(x,(1.3+layer*.75)*s,tree.z,(1.8-layer*.34)*s,2.35*s,layer%2?"#30423c":"#263c38",7);
     }
     for(const lamp of lamps) {
-      lamp.z+=worldDelta;if(lamp.z>20)lamp.z-=294;
+      lamp.z+=worldDelta;if(lamp.z>20)lamp.z-=1176;
       const x=roadCurve(distance-lamp.z)-base+lamp.side*13;
       box(x,0,lamp.z,.14,7.7,.14,"#34393b");
       box(x-lamp.side*.85,7.65,lamp.z,1.8,.11,.11,"#34393b");
@@ -230,7 +235,7 @@
       box(x-lamp.side*1.65,7.35,lamp.z,.35,.08,.28,"#ffc078");
     }
     for(const item of reflectors) {
-      item.z+=worldDelta;if(item.z>16)item.z-=378;
+      item.z+=worldDelta;if(item.z>16)item.z-=1160;
       const x=roadCurve(distance-item.z)-base+item.side*9.35;
       box(x,.15,item.z,.13,.32,.1,"#ff6947");
     }
